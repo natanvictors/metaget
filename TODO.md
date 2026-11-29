@@ -1,1 +1,0 @@
-Next: what are the selectors, check if relates to browser website, search how to persist data.
