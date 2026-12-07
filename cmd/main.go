@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"io"
 	"log"
@@ -8,6 +9,8 @@ import (
 	"os"
 	"regexp"
 
+	"github.com/joho/godotenv"
+	_ "github.com/lib/pq"
 	"github.com/natanvictors/metaget"
 )
 
@@ -18,6 +21,16 @@ var winrateRegexp = regexp.MustCompile(`([[:alpha:]]+)</a> .*? has a (\d+\.\d+)%
 var totalGamesRegexp = regexp.MustCompile(`<div class="mb-1 font-bold">([0-9,]+)</div><div class="text-xs text-\[#bbbbbb\]">Games</div>`)
 
 func main() {
+	godotenv.Load()
+
+	user := os.Getenv("DB_USER")
+	dbname := os.Getenv("DB_NAME")
+	pass := os.Getenv("DB_PASSWORD")
+	host := os.Getenv("DB_HOST")
+	port := os.Getenv("DB_PORT")
+
+	dsn := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable", user, pass, host, port, dbname)
+
 	resp, err := http.Get("https://lolalytics.com/lol/annie/build/?tier=grandmaster_plus")
 	if err != nil {
 		log.Fatal(err)
@@ -63,4 +76,14 @@ func main() {
 	}
 
 	fmt.Println(wr, name, gamesInt, wins)
+
+	db, err := sql.Open("postgres", dsn)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	err = db.Ping()
+	if err != nil {
+		log.Fatal(err)
+	}
 }
